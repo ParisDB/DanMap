@@ -1,0 +1,85 @@
+{
+  "name": "danmap-desktop",
+  "productName": "DanMap Pipeline",
+  "version": "0.1.0",
+  "description": "Desktop wrapper that lets non-technical users run the pipeline locally.",
+  "main": "dist/main/main.js",
+  "files": [
+    "dist",
+    "config",
+    "python"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "clean": "shx rm -rf dist release",
+    "copy:static": "shx mkdir -p dist/renderer && shx cp src/renderer/index.html dist/renderer/index.html",
+    "watch:static": "chokidar \"src/renderer/**/*.html\" -c \"npm run copy:static\"",
+    "build": "npm run clean && tsup && npm run copy:static",
+    "watch:build": "tsup --watch",
+    "electron:dev": "wait-on dist/main/main.js dist/preload/index.js dist/renderer/index.js && nodemon --watch dist/main --watch dist/preload --watch dist/renderer/index.js --exec \"electron .\"",
+    "dev": "npm-run-all build --parallel watch:build watch:static electron:dev",
+    "start": "electron .",
+    "package": "npm run build && electron-builder",
+    "typecheck": "tsc --noEmit",
+    "test": "echo \"Tests coming soon\""
+  },
+  "keywords": [
+    "electron",
+    "desktop",
+    "python",
+    "pipeline"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.19.24",
+    "chokidar-cli": "^3.0.0",
+    "electron": "^29.1.5",
+    "electron-builder": "^24.13.3",
+    "nodemon": "^3.0.3",
+    "npm-run-all": "^4.1.5",
+    "shx": "^0.3.4",
+    "tsup": "^8.5.0",
+    "typescript": "^5.4.0",
+    "wait-on": "^7.0.1"
+  },
+  "build": {
+    "appId": "com.example.danmap",
+    "productName": "DanMap Pipeline",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "config/**/*",
+      "python/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "python/**"
+    ],
+    "extraResources": [
+      {
+        "from": "config",
+        "to": "config"
+      },
+      {
+        "from": "python",
+        "to": "python"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    }
+  }
+}

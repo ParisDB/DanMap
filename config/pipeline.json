@@ -1,0 +1,12 @@
+{
+  "pythonExecutable": "python/venv/Scripts/python.exe",
+  "script": "python/run_pipeline.py",
+  "workingDirectory": "python",
+  "defaultArgs": [],
+  "forceTypes": [
+    { "label": "Type 1", "value": 1 },
+    { "label": "Type 2", "value": 2 },
+    { "label": "Type 3", "value": 3 },
+    { "label": "Default type", "value": 4 }
+  ]
+}
