@@ -5,6 +5,7 @@ import { getForceTypeOptions, runPipeline } from "./pipeline.js";
 import { resolveResourcePath } from "./config.js";
 
 const isDevelopment = !app.isPackaged;
+let mainWindow: BrowserWindow | null = null;
 
 const createMainWindow = async (): Promise<BrowserWindow> => {
   const window = new BrowserWindow({
@@ -28,6 +29,11 @@ const createMainWindow = async (): Promise<BrowserWindow> => {
     window.webContents.openDevTools({ mode: "detach" });
   }
 
+  window.on("closed", () => {
+    mainWindow = null;
+  });
+
+  mainWindow = window;
   return window;
 };
 
@@ -52,21 +58,30 @@ app.on("window-all-closed", () => {
   }
 });
 
-ipcMain.handle("dialog:selectRawInput", async () => {
-  const { canceled, filePaths } = await dialog.showOpenDialog({
-    title: "Choose raw input file",
-    properties: ["openFile"],
-    filters: [
-      { name: "Spreadsheet", extensions: ["csv", "xls", "xlsx"] },
-      { name: "All Files", extensions: ["*"] }
-    ]
-  });
+ipcMain.on("dialog:selectRawInput", async (event) => {
+  const browserWindow =
+    BrowserWindow.fromWebContents(event.sender) ??
+    BrowserWindow.getFocusedWindow() ??
+    mainWindow ??
+    BrowserWindow.getAllWindows()[0];
 
-  if (canceled || filePaths.length === 0) {
-    return undefined;
+  try {
+    const { canceled, filePaths } = await dialog.showOpenDialog(browserWindow ?? undefined, {
+      title: "Choose raw input file",
+      buttonLabel: "Use this file",
+      properties: ["openFile", "dontAddToRecent"],
+      defaultPath: app.getPath("documents"),
+      filters: [
+        { name: "Spreadsheet", extensions: ["csv", "xls", "xlsx", "xsl", "tsv"] },
+        { name: "All Files", extensions: ["*"] }
+      ]
+    });
+
+    event.sender.send("dialog:selectedRawInput", canceled ? undefined : filePaths[0]);
+  } catch (error) {
+    console.error("Failed to open file dialog:", error);
+    event.sender.send("dialog:selectedRawInput", undefined);
   }
-
-  return filePaths[0];
 });
 
 ipcMain.handle("pipeline:run", async (_event, payload: PipelineRunRequest) => {

@@ -44,6 +44,7 @@ export default defineConfig([
     clean: false,
     dts: false,
     outDir: "dist/renderer",
-    minify: false
+    minify: false,
+    outExtension: () => ({ js: ".js" })
   }
 ]);

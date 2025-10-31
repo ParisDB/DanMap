@@ -18,7 +18,7 @@
     "watch:static": "chokidar \"src/renderer/**/*.html\" -c \"npm run copy:static\"",
     "build": "npm run clean && tsup && npm run copy:static",
     "watch:build": "tsup --watch",
-    "electron:dev": "wait-on dist/main/main.js dist/preload/index.js dist/renderer/index.js && nodemon --watch dist/main --watch dist/preload --watch dist/renderer/index.js --exec \"electron .\"",
+    "electron:dev": "wait-on dist/main/main.js dist/preload/preload.js dist/renderer/index.js && nodemon --watch dist/main --watch dist/preload --watch dist/renderer/index.js --exec \"electron .\"",
     "dev": "npm-run-all build --parallel watch:build watch:static electron:dev",
     "start": "electron .",
     "package": "npm run build && electron-builder",
