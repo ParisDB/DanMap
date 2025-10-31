@@ -244,6 +244,14 @@
         white-space: pre-wrap;
         overflow-y: auto;
       }
+
+      .file-path {
+        display: inline-block;
+        margin-top: 6px;
+        font-size: 0.85rem;
+        color: #475569;
+        word-break: break-all;
+      }
     </style>
   </head>
   <body>
@@ -267,8 +275,17 @@
               </button>
               <span id="selected-file" class="file-chip">No file selected</span>
             </div>
+            <input
+              id="raw-input"
+              type="file"
+              accept=".csv,.xls,.xlsx,.xsl,.tsv"
+              hidden
+            />
             <small style="color: #64748b"
-              >Accepted formats: .csv, .xls, .xlsx</small
+              >Accepted formats: .csv, .xls, .xlsx, .xsl, .tsv</small
+            >
+            <small id="selected-file-path" class="file-path"
+              >Waiting for a file selection…</small
             >
           </div>
 

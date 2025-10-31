@@ -14,6 +14,10 @@ const openOutputButton = document.querySelector(
 const selectedFileLabel = document.querySelector(
   "#selected-file"
 ) as HTMLSpanElement;
+const selectedFilePath = document.querySelector(
+  "#selected-file-path"
+) as HTMLSpanElement;
+const fileInput = document.querySelector("#raw-input") as HTMLInputElement;
 const artifactInput = document.querySelector(
   "#artifact-name"
 ) as HTMLInputElement;
@@ -30,9 +34,21 @@ const logMeta = document.querySelector("#log-meta") as HTMLSpanElement;
 let selectedRawInput: string | undefined;
 let lastOutputPath: string | undefined;
 let api: DanMapApi | undefined;
+let nativePickerAvailable = true;
 
 const setStatus = (message: string) => {
   statusMessage.textContent = message;
+};
+
+const resetSelectedFile = () => {
+  selectedRawInput = undefined;
+  selectedFileLabel.textContent = "No file selected";
+  selectedFileLabel.classList.remove("has-file");
+  selectedFileLabel.removeAttribute("title");
+  selectedFilePath.textContent = "Waiting for a file selection…";
+  if (fileInput) {
+    fileInput.value = "";
+  }
 };
 
 const appendLogs = (result: PipelineRunResult) => {
@@ -68,6 +84,15 @@ const populateForceTypes = async () => {
     forceTypeSelect.appendChild(option);
   });
   forceTypeSelect.value = "4";
+};
+
+const applySelectedFile = (fullPath: string) => {
+  selectedRawInput = fullPath;
+  selectedFileLabel.textContent = formatPathForDisplay(fullPath);
+  selectedFileLabel.classList.add("has-file");
+  selectedFileLabel.title = fullPath;
+  selectedFilePath.textContent = fullPath;
+  setStatus("Input ready. Fill in the rest and run the pipeline.");
 };
 
 const parseExtraArgs = (input: string): string[] => {
@@ -147,28 +172,69 @@ const boot = async () => {
 
   api = window.danmap;
 
+  resetSelectedFile();
+
   await populateForceTypes();
 
   selectInputButton.addEventListener("click", async () => {
-    if (!api) {
+    const fallbackToBrowserFilePicker = () => {
+      if (!fileInput) {
+        return;
+      }
+
+      fileInput.click();
+    };
+
+    if (!api || !nativePickerAvailable) {
+      fallbackToBrowserFilePicker();
       return;
     }
 
-    const result = await api.selectRawInput();
+    let result: string | undefined;
+    try {
+      result = await api.selectRawInput();
+    } catch (error) {
+      console.error("Failed to open native file dialog", error);
+      nativePickerAvailable = false;
+      setStatus(
+        'Unable to open the system file picker. Click "Choose file..." again to use the fallback picker.'
+      );
+      fallbackToBrowserFilePicker();
+      return;
+    }
+
     if (!result) {
-      selectedRawInput = undefined;
-      selectedFileLabel.textContent = "No file selected";
-      selectedFileLabel.classList.remove("has-file");
-      selectedFileLabel.removeAttribute("title");
+      nativePickerAvailable = false;
+      setStatus(
+        'Unable to open the system file picker. Click "Choose file..." again to use the fallback picker.'
+      );
+      fallbackToBrowserFilePicker();
       return;
     }
 
-    selectedRawInput = result;
-    selectedFileLabel.textContent = formatPathForDisplay(result);
-    selectedFileLabel.classList.add("has-file");
-    selectedFileLabel.title = result;
-    setStatus("Input ready. Fill in the rest and run the pipeline.");
+    applySelectedFile(result);
   });
+
+  if (fileInput) {
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files?.[0];
+      if (!file) {
+        resetSelectedFile();
+        return;
+      }
+
+      const withPath = file as File & { path?: string };
+      const fullPath = withPath.path ?? file.name;
+
+      if (!withPath.path) {
+        setStatus(
+          "Selected file, but the full path is unavailable. Please use the desktop app's file picker."
+        );
+      }
+
+      applySelectedFile(fullPath);
+    });
+  }
 
   runButton.addEventListener("click", () => {
     void runPipeline();
